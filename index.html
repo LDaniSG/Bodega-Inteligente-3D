@@ -1,0 +1,3036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BODEGA INTELIGENTE 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js",
+        "three/addons/utils/BufferGeometryUtils.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/utils/BufferGeometryUtils.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #ece9e4;
+      --panel: #f7f5f2;
+      --panel-strong: #fffdf9;
+      --text: #2b2b2b;
+      --muted: #68645f;
+      --champagne: #b8a27a;
+      --silver: #a9aeb3;
+      --bronze: #8c7b6b;
+      --line: rgba(140, 123, 107, 0.24);
+      --danger: #8f4b42;
+      --shadow: 0 18px 45px rgba(74, 65, 56, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(340px, 390px) 1fr;
+      width: 100vw;
+      height: 100vh;
+      padding: 18px;
+      gap: 18px;
+    }
+
+    .sidebar {
+      overflow: auto;
+      padding: 24px;
+      border: 1px solid rgba(169, 174, 179, 0.34);
+      border-radius: 24px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.78), rgba(247,245,242,.94)),
+        var(--panel);
+      box-shadow: var(--shadow);
+      scrollbar-width: thin;
+      scrollbar-color: var(--champagne) transparent;
+    }
+
+    .brand {
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: var(--text);
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(31px, 3vw, 43px);
+      line-height: .94;
+      letter-spacing: .025em;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .top-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .unit-select,
+    .reset-button {
+      min-height: 43px;
+      border: 1px solid rgba(184,162,122,.55);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #fffdf9, #eeeae3);
+      color: var(--text);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .unit-select {
+      padding: 0 12px;
+    }
+
+    .reset-button {
+      font-weight: 600;
+    }
+
+    .unit-select:hover,
+    .reset-button:hover,
+    .step-button:hover,
+    .view-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(74,65,56,.10);
+    }
+
+    .card {
+      margin-top: 14px;
+      padding: 17px;
+      border: 1px solid rgba(169,174,179,.25);
+      border-radius: 18px;
+      background: rgba(255,253,249,.72);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--bronze);
+    }
+
+    .control {
+      margin-top: 13px;
+    }
+
+    .control:first-of-type {
+      margin-top: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .control-label strong {
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .control-line {
+      display: grid;
+      grid-template-columns: 34px 1fr 34px 66px;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .step-button {
+      height: 34px;
+      border: 1px solid rgba(169,174,179,.55);
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fff, #e9e6e1);
+      color: var(--bronze);
+      font-size: 18px;
+      line-height: 1;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--champagne);
+    }
+
+    input[type="number"] {
+      width: 66px;
+      height: 34px;
+      border: 1px solid rgba(140,123,107,.33);
+      border-radius: 10px;
+      background: #fffdfa;
+      color: var(--text);
+      padding: 0 7px;
+      text-align: right;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--champagne);
+      box-shadow: 0 0 0 3px rgba(184,162,122,.16);
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+    }
+
+    .error {
+      min-height: 15px;
+      margin-top: 4px;
+      color: var(--danger);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .metric {
+      min-height: 74px;
+      padding: 12px;
+      border: 1px solid rgba(169,174,179,.22);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(255,255,255,.82), rgba(238,234,228,.74));
+    }
+
+    .metric .label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .metric .value {
+      display: block;
+      color: var(--bronze);
+      font-size: 17px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .warning {
+      display: none;
+      margin-top: 11px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--champagne);
+      border-radius: 8px;
+      background: rgba(184,162,122,.13);
+      color: #665847;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .warning.visible {
+      display: block;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    th,
+    td {
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(140,123,107,.14);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    tbody tr.best {
+      background: linear-gradient(90deg, rgba(184,162,122,.19), rgba(169,174,179,.08));
+      color: #665847;
+      font-weight: 600;
+    }
+
+    .viewer {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid rgba(169,174,179,.38);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255,253,249,.96), rgba(230,226,220,.84)),
+        var(--bg);
+      box-shadow: var(--shadow);
+    }
+
+    #canvas-container,
+    #canvas-container canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewer-toolbar {
+      position: absolute;
+      z-index: 3;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid rgba(169,174,179,.36);
+      border-radius: 14px;
+      background: rgba(247,245,242,.82);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(74,65,56,.10);
+    }
+
+    .view-button {
+      min-height: 36px;
+      padding: 0 13px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      transition: transform .2s ease, background .2s ease, color .2s ease;
+    }
+
+    .view-button.active {
+      border-color: rgba(184,162,122,.42);
+      background: linear-gradient(145deg, #fffdf9, #e8e3dc);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .viewer-caption {
+      position: absolute;
+      z-index: 2;
+      left: 18px;
+      bottom: 18px;
+      padding: 10px 13px;
+      border: 1px solid rgba(169,174,179,.28);
+      border-radius: 12px;
+      background: rgba(247,245,242,.76);
+      backdrop-filter: blur(10px);
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .04em;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(520px, 72vh);
+        height: auto;
+        min-height: 100vh;
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .sidebar {
+        max-height: none;
+        border-radius: 18px;
+        padding: 18px;
+      }
+
+      .viewer {
+        min-height: 520px;
+        border-radius: 18px;
+      }
+
+      .viewer-toolbar {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        justify-content: center;
+      }
+
+      .view-button {
+        flex: 1;
+        padding: 0 8px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .control-line {
+        grid-template-columns: 32px 1fr 32px 62px;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .viewer-caption {
+        display: none;
+      }
+    }
+    :root {
+      --bg: #dce5e2;
+      --panel: #f4f1ea;
+      --panel-strong: #fffdf8;
+      --text: #1d2429;
+      --muted: #647277;
+      --champagne: #e0a24c;
+      --silver: #88bfb4;
+      --bronze: #2f6f63;
+      --line: rgba(47, 111, 99, 0.18);
+      --danger: #b64b55;
+      --shadow: 0 22px 55px rgba(29, 36, 41, 0.16);
+    }
+
+    html,
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(136, 191, 180, 0.22), transparent 28%),
+        radial-gradient(circle at 85% 90%, rgba(224, 162, 76, 0.13), transparent 32%),
+        var(--bg);
+      font-family: "Manrope", sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    .app {
+      grid-template-columns: minmax(500px, 560px) minmax(0, 1fr);
+      padding: 14px;
+      gap: 14px;
+    }
+
+    .sidebar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto 1fr auto;
+      align-content: start;
+      gap: 12px;
+      overflow: hidden;
+      padding: 20px;
+      border: 1px solid rgba(47, 111, 99, 0.14);
+      border-radius: 26px;
+      background:
+        linear-gradient(155deg, rgba(255, 253, 248, 0.96), rgba(244, 241, 234, 0.9)),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      margin: 0;
+      padding: 2px 2px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h1 {
+      font-family: "Sora", sans-serif;
+      font-size: clamp(26px, 2.4vw, 34px);
+      line-height: .94;
+      letter-spacing: -.035em;
+    }
+
+    .brand p {
+      max-width: 150px;
+      margin: 0 0 2px;
+      text-align: right;
+      font-size: 9px;
+      letter-spacing: .12em;
+      color: var(--bronze);
+    }
+
+    .top-actions {
+      grid-column: 1 / -1;
+      margin: 0;
+      gap: 8px;
+    }
+
+    .unit-select,
+    .reset-button {
+      min-height: 40px;
+      border-radius: 11px;
+    }
+
+    .unit-select {
+      border-color: rgba(47, 111, 99, 0.22);
+      background: rgba(255, 253, 248, 0.9);
+    }
+
+    .reset-button {
+      border-color: #1d2429;
+      background: #1d2429;
+      color: #fffdf8;
+      box-shadow: 0 8px 18px rgba(29, 36, 41, 0.16);
+    }
+
+    #warehouse-card,
+    #box-card,
+    #quantity-card {
+      margin: 0;
+      padding: 14px;
+      border-color: rgba(47, 111, 99, 0.13);
+      background: rgba(255, 253, 248, 0.72);
+      box-shadow: 0 10px 24px rgba(29, 36, 41, 0.06);
+    }
+
+    #warehouse-card {
+      grid-column: 1;
+    }
+
+    #box-card {
+      grid-column: 2;
+    }
+
+    #quantity-card {
+      grid-column: 1 / -1;
+    }
+
+    .card h2 {
+      margin-bottom: 10px;
+      color: var(--bronze);
+      font-size: 10px;
+      letter-spacing: .13em;
+    }
+
+    .control {
+      margin-top: 8px;
+    }
+
+    .control-label {
+      margin-bottom: 4px;
+      font-size: 10px;
+    }
+
+    .control-label strong {
+      font-size: 11px;
+    }
+
+    .control-line {
+      grid-template-columns: 28px 1fr 28px 58px;
+      gap: 5px;
+    }
+
+    .step-button {
+      height: 30px;
+      border-color: rgba(47, 111, 99, 0.22);
+      background: #f2f1eb;
+      color: var(--bronze);
+      font-size: 16px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--bronze);
+    }
+
+    input[type="number"] {
+      width: 58px;
+      height: 30px;
+      border-color: rgba(47, 111, 99, 0.22);
+      border-radius: 9px;
+      font-size: 11px;
+    }
+
+    .error {
+      min-height: 10px;
+      margin-top: 2px;
+      font-size: 8px;
+    }
+
+    .viewer {
+      border: 1px solid rgba(136, 191, 180, 0.28);
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(74, 98, 96, 0.3), transparent 40%),
+        linear-gradient(145deg, #192126, #11171b);
+      box-shadow: 0 22px 55px rgba(29, 36, 41, 0.22);
+    }
+
+    .viewer-toolbar {
+      top: 14px;
+      right: 14px;
+      border-color: rgba(136, 191, 180, 0.22);
+      background: rgba(20, 27, 31, 0.78);
+      backdrop-filter: blur(16px);
+    }
+
+    .view-button {
+      color: #9aaba9;
+    }
+
+    .view-button.active {
+      border-color: rgba(224, 162, 76, 0.55);
+      background: #e0a24c;
+      color: #1d2429;
+    }
+
+    .viewer-caption {
+      display: none;
+    }
+
+    #results-card {
+      position: absolute;
+      z-index: 4;
+      top: 68px;
+      right: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    #results-card h2 {
+      display: none;
+    }
+
+    #results-card .results-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #results-card .metric {
+      min-height: 58px;
+      padding: 9px 10px;
+      border: 1px solid rgba(136, 191, 180, 0.18);
+      border-radius: 12px;
+      background: rgba(22, 29, 33, 0.86);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    #results-card .metric .label {
+      margin-bottom: 4px;
+      color: #91a6a3;
+      font-size: 7px;
+      letter-spacing: .06em;
+    }
+
+    #results-card .metric .value {
+      color: #f3eee2;
+      font-size: 13px;
+    }
+
+    #results-card .metric:nth-child(4) .value,
+    #results-card .metric:nth-child(5) .value {
+      color: #e0a24c;
+    }
+
+    #capacity-warning {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(330px, 100%);
+      margin: 0;
+      border: 1px solid rgba(224, 162, 76, 0.34);
+      background: rgba(34, 39, 39, 0.92);
+      color: #f1d7ad;
+      backdrop-filter: blur(14px);
+    }
+
+    #orientations-card {
+      position: absolute;
+      z-index: 4;
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 11px 13px 8px;
+      border: 1px solid rgba(136, 191, 180, 0.2);
+      border-radius: 16px;
+      background: rgba(20, 27, 31, 0.88);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+    }
+
+    #orientations-card h2 {
+      display: none;
+    }
+
+    #orientations-card .table-wrap {
+      overflow: hidden;
+    }
+
+    #orientations-card table {
+      color: #dbe5e2;
+      font-size: 9px;
+    }
+
+    #orientations-card th,
+    #orientations-card td {
+      padding: 4px 6px;
+      border-bottom-color: rgba(136, 191, 180, 0.12);
+    }
+
+    #orientations-card th {
+      color: #829b97;
+    }
+
+    #orientations-card tbody tr.best {
+      background: linear-gradient(90deg, rgba(136, 191, 180, 0.22), rgba(224, 162, 76, 0.12));
+      color: #f3eee2;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: minmax(440px, 500px) minmax(0, 1fr);
+      }
+
+      #results-card .metric .label {
+        font-size: 6px;
+      }
+
+      #results-card .metric .value {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: hidden;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(310px, 43vh) minmax(0, 57vh);
+        height: 100svh;
+        min-height: 0;
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .sidebar {
+        grid-template-rows: auto auto 1fr;
+        padding: 12px;
+        border-radius: 18px;
+      }
+
+      .brand {
+        padding-bottom: 8px;
+      }
+
+      .brand h1 {
+        font-size: clamp(22px, 6vw, 28px);
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      .top-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #warehouse-card,
+      #box-card,
+      #quantity-card {
+        padding: 10px;
+      }
+
+      .card h2 {
+        margin-bottom: 6px;
+      }
+
+      .control {
+        margin-top: 5px;
+      }
+
+      .control-label {
+        margin-bottom: 2px;
+      }
+
+      .error {
+        min-height: 8px;
+      }
+
+      .viewer {
+        min-height: 0;
+        border-radius: 18px;
+      }
+
+      .viewer-toolbar {
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        justify-content: center;
+      }
+
+      .view-button {
+        flex: 1;
+      }
+
+      #results-card {
+        top: 58px;
+        right: 8px;
+        left: 8px;
+      }
+
+      #results-card .results-grid {
+        gap: 5px;
+      }
+
+      #results-card .metric {
+        min-height: 50px;
+        padding: 7px;
+      }
+
+      #orientations-card {
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        padding: 7px 8px 5px;
+      }
+
+      #orientations-card table {
+        font-size: 8px;
+      }
+
+      #orientations-card th,
+      #orientations-card td {
+        padding: 3px 4px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .sidebar {
+        gap: 8px;
+      }
+
+      .control-line {
+        grid-template-columns: 24px 1fr 24px 52px;
+        gap: 3px;
+      }
+
+      .step-button {
+        height: 26px;
+      }
+
+      input[type="number"] {
+        width: 52px;
+        height: 26px;
+        font-size: 10px;
+      }
+
+      #results-card .metric .label {
+        display: none;
+      }
+
+      #results-card .metric {
+        min-height: 38px;
+      }
+
+      #results-card .metric .value {
+        font-size: 10px;
+      }
+
+      #orientations-card table {
+        font-size: 7px;
+      }
+    }
+  </style>
+  <style id="futuristic-theme">
+    :root {
+      --bg: #070910;
+      --panel: #0d1120;
+      --panel-strong: #13182a;
+      --text: #eef5ff;
+      --muted: #8f9db5;
+      --cyan: #35e8ff;
+      --violet: #9d72ff;
+      --coral: #ff8066;
+      --line: rgba(53, 232, 255, 0.16);
+      --danger: #ff6f91;
+      --shadow: 0 26px 80px rgba(0, 0, 0, 0.48);
+    }
+
+    html,
+    body {
+      background:
+        radial-gradient(circle at 8% 12%, rgba(157, 114, 255, 0.16), transparent 30%),
+        radial-gradient(circle at 92% 88%, rgba(53, 232, 255, 0.12), transparent 34%),
+        #070910;
+      color: var(--text);
+      font-family: "Manrope", sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    .app {
+      grid-template-columns: minmax(500px, 560px) minmax(0, 1fr);
+      padding: 12px;
+      gap: 12px;
+    }
+
+    .sidebar {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      gap: 10px;
+      overflow: hidden;
+      padding: 18px;
+      border: 1px solid rgba(53, 232, 255, 0.2);
+      border-radius: 26px;
+      background:
+        linear-gradient(145deg, rgba(19, 24, 42, 0.96), rgba(8, 12, 23, 0.96)),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 49.8%, rgba(53, 232, 255, 0.035) 50%, transparent 50.2%),
+        linear-gradient(0deg, transparent 49.8%, rgba(53, 232, 255, 0.035) 50%, transparent 50.2%);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    .brand,
+    .top-actions,
+    #warehouse-card,
+    #box-card,
+    #quantity-card {
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      margin: 0;
+      padding: 2px 2px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: #f3f7ff;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(28px, 2.5vw, 38px);
+      line-height: .9;
+      letter-spacing: -.055em;
+      text-transform: uppercase;
+    }
+
+    .brand h1::first-line {
+      color: var(--cyan);
+    }
+
+    .brand p {
+      max-width: 150px;
+      margin: 0 0 2px;
+      color: #7785a1;
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .top-actions {
+      grid-column: 1 / -1;
+      margin: 0;
+      gap: 8px;
+    }
+
+    .unit-select,
+    .reset-button {
+      min-height: 40px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+
+    .unit-select {
+      border-color: rgba(53, 232, 255, 0.24);
+      background: rgba(7, 9, 16, 0.72);
+      color: var(--text);
+    }
+
+    .reset-button {
+      border-color: transparent;
+      background: linear-gradient(110deg, var(--violet), #6f62ff);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(157, 114, 255, 0.25);
+    }
+
+    #warehouse-card,
+    #box-card,
+    #quantity-card {
+      margin: 0;
+      padding: 13px;
+      border: 1px solid rgba(53, 232, 255, 0.11);
+      border-radius: 16px;
+      background: rgba(13, 17, 32, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+
+    #warehouse-card {
+      grid-column: 1;
+    }
+
+    #box-card {
+      grid-column: 2;
+    }
+
+    #quantity-card {
+      grid-column: 1 / -1;
+    }
+
+    .card h2 {
+      margin: 0 0 9px;
+      color: var(--cyan);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .control {
+      margin-top: 7px;
+    }
+
+    .control-label {
+      margin-bottom: 3px;
+      color: #7785a1;
+      font-size: 9px;
+    }
+
+    .control-label strong {
+      color: #dce7f8;
+      font-size: 10px;
+    }
+
+    .control-line {
+      grid-template-columns: 27px 1fr 27px 57px;
+      gap: 5px;
+    }
+
+    .step-button {
+      height: 29px;
+      border: 1px solid rgba(53, 232, 255, 0.18);
+      border-radius: 9px;
+      background: #090d18;
+      color: var(--cyan);
+      font-size: 16px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--cyan);
+    }
+
+    input[type="number"] {
+      width: 57px;
+      height: 29px;
+      border: 1px solid rgba(53, 232, 255, 0.18);
+      border-radius: 9px;
+      background: #090d18;
+      color: #eef5ff;
+      font-size: 10px;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(53, 232, 255, 0.12);
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+    }
+
+    .error {
+      min-height: 9px;
+      margin-top: 2px;
+      color: var(--danger);
+      font-size: 8px;
+    }
+
+    .viewer {
+      border: 1px solid rgba(53, 232, 255, 0.24);
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(157, 114, 255, 0.16), transparent 38%),
+        linear-gradient(145deg, #111829, #070910);
+      box-shadow: var(--shadow);
+    }
+
+    .viewer::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(53, 232, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(53, 232, 255, 0.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 45%, black, transparent 78%);
+    }
+
+    .viewer::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow:
+        inset 0 0 45px rgba(53, 232, 255, 0.045),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+    }
+
+    .viewer-toolbar {
+      z-index: 5;
+      top: 14px;
+      right: 14px;
+      border: 1px solid rgba(53, 232, 255, 0.16);
+      background: rgba(7, 9, 16, 0.72);
+      backdrop-filter: blur(18px);
+    }
+
+    .view-button {
+      color: #8592aa;
+      font-size: 10px;
+    }
+
+    .view-button.active {
+      border-color: rgba(53, 232, 255, 0.34);
+      background: linear-gradient(110deg, rgba(53, 232, 255, 0.18), rgba(157, 114, 255, 0.18));
+      color: var(--cyan);
+      box-shadow: 0 0 18px rgba(53, 232, 255, 0.1);
+    }
+
+    .viewer-caption {
+      display: none;
+    }
+
+    #results-card {
+      position: absolute;
+      z-index: 4;
+      top: 68px;
+      right: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    #results-card h2 {
+      display: none;
+    }
+
+    #results-card .results-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    #results-card .metric {
+      min-height: 56px;
+      padding: 8px 9px;
+      border: 1px solid rgba(53, 232, 255, 0.13);
+      border-radius: 12px;
+      background: rgba(7, 9, 16, 0.76);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    #results-card .metric .label {
+      margin-bottom: 3px;
+      color: #73809a;
+      font-size: 6px;
+      letter-spacing: .07em;
+    }
+
+    #results-card .metric .value {
+      color: #edf5ff;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 12px;
+    }
+
+    #results-card .metric:nth-child(4) .value,
+    #results-card .metric:nth-child(5) .value {
+      color: var(--cyan);
+      text-shadow: 0 0 16px rgba(53, 232, 255, 0.25);
+    }
+
+    #capacity-warning {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(330px, 100%);
+      margin: 0;
+      border: 1px solid rgba(255, 128, 102, 0.32);
+      border-left: 3px solid var(--coral);
+      background: rgba(14, 16, 29, 0.94);
+      color: #ffc4b8;
+      backdrop-filter: blur(16px);
+    }
+
+    #orientations-card {
+      position: absolute;
+      z-index: 4;
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 9px 12px 7px;
+      border: 1px solid rgba(53, 232, 255, 0.16);
+      border-radius: 16px;
+      background: rgba(7, 9, 16, 0.84);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+    }
+
+    #orientations-card h2 {
+      display: none;
+    }
+
+    #orientations-card .table-wrap {
+      overflow: hidden;
+    }
+
+    #orientations-card table {
+      color: #d6e1f2;
+      font-size: 8px;
+    }
+
+    #orientations-card th,
+    #orientations-card td {
+      padding: 3px 5px;
+      border-bottom-color: rgba(53, 232, 255, 0.09);
+    }
+
+    #orientations-card th {
+      color: #71819d;
+    }
+
+    #orientations-card tbody tr.best {
+      background: linear-gradient(90deg, rgba(53, 232, 255, 0.14), rgba(157, 114, 255, 0.12));
+      color: #fff;
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: minmax(440px, 500px) minmax(0, 1fr);
+      }
+
+      #results-card .metric .label {
+        font-size: 5px;
+      }
+
+      #results-card .metric .value {
+        font-size: 10px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: hidden;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(300px, 43vh) minmax(0, 57vh);
+        height: 100svh;
+        min-height: 0;
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .sidebar {
+        padding: 12px;
+        border-radius: 18px;
+      }
+
+      .brand {
+        padding-bottom: 8px;
+      }
+
+      .brand h1 {
+        font-size: clamp(22px, 6vw, 28px);
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      #warehouse-card,
+      #box-card,
+      #quantity-card {
+        padding: 9px;
+      }
+
+      .card h2 {
+        margin-bottom: 5px;
+      }
+
+      .control {
+        margin-top: 4px;
+      }
+
+      .error {
+        min-height: 8px;
+      }
+
+      .viewer {
+        min-height: 0;
+        border-radius: 18px;
+      }
+
+      .viewer-toolbar {
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        justify-content: center;
+      }
+
+      .view-button {
+        flex: 1;
+      }
+
+      #results-card {
+        top: 58px;
+        right: 8px;
+        left: 8px;
+      }
+
+      #results-card .results-grid {
+        gap: 4px;
+      }
+
+      #results-card .metric {
+        min-height: 48px;
+        padding: 6px;
+      }
+
+      #orientations-card {
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        padding: 6px 8px 4px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .sidebar {
+        gap: 7px;
+      }
+
+      .control-line {
+        grid-template-columns: 23px 1fr 23px 50px;
+        gap: 3px;
+      }
+
+      .step-button,
+      input[type="number"] {
+        height: 25px;
+      }
+
+      input[type="number"] {
+        width: 50px;
+        font-size: 9px;
+      }
+
+      #results-card .metric .label {
+        display: none;
+      }
+
+      #results-card .metric {
+        min-height: 36px;
+      }
+
+      #results-card .metric .value {
+        font-size: 9px;
+      }
+
+      #orientations-card table {
+        font-size: 7px;
+      }
+    }
+  </style>
+  <style id="pastel-studio-theme">
+    :root {
+      --ink: #3f4051;
+      --muted: #77788b;
+      --cream: #fffaf4;
+      --blush: #f6c8c5;
+      --peach: #f8d7bb;
+      --lavender: #d8cef5;
+      --mint: #bee6d5;
+      --sky: #c9e2f4;
+      --butter: #f6e6a8;
+      --line: rgba(89, 78, 108, 0.12);
+      --danger: #c85d67;
+      --shadow: 0 24px 70px rgba(90, 71, 105, 0.14);
+    }
+
+    html,
+    body {
+      background:
+        radial-gradient(circle at 8% 12%, rgba(246, 200, 197, 0.42), transparent 27%),
+        radial-gradient(circle at 92% 90%, rgba(190, 230, 213, 0.42), transparent 32%),
+        #f5f1ed;
+      color: var(--ink);
+      font-family: "Nunito Sans", sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    .app {
+      grid-template-columns: minmax(510px, 570px) minmax(0, 1fr);
+      padding: 14px;
+      gap: 14px;
+    }
+
+    .sidebar {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      gap: 11px;
+      overflow: hidden;
+      padding: 20px;
+      border: 1px solid rgba(89, 78, 108, 0.09);
+      border-radius: 32px;
+      background:
+        linear-gradient(145deg, rgba(255, 253, 249, 0.96), rgba(255, 249, 244, 0.92)),
+        var(--cream);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar::before,
+    .sidebar::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      border-radius: 999px;
+      filter: blur(1px);
+    }
+
+    .sidebar::before {
+      width: 180px;
+      height: 180px;
+      top: -95px;
+      right: -65px;
+      background: rgba(216, 206, 245, 0.54);
+    }
+
+    .sidebar::after {
+      width: 130px;
+      height: 130px;
+      bottom: -78px;
+      left: -40px;
+      background: rgba(190, 230, 213, 0.48);
+    }
+
+    .brand,
+    .top-actions,
+    #warehouse-card,
+    #box-card,
+    #quantity-card {
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      align-items: center;
+      margin: 0;
+      padding: 2px 2px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand::before {
+      content: "";
+      width: 42px;
+      height: 42px;
+      grid-row: 1 / span 2;
+      border: 7px solid rgba(255, 255, 255, 0.78);
+      border-radius: 16px 16px 16px 7px;
+      background:
+        linear-gradient(135deg, var(--blush), var(--lavender)),
+        var(--blush);
+      box-shadow:
+        0 8px 18px rgba(151, 126, 180, 0.19),
+        inset 0 0 0 1px rgba(89, 78, 108, 0.08);
+      transform: rotate(-7deg);
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: var(--ink);
+      font-family: "DM Serif Display", serif;
+      font-size: clamp(29px, 2.7vw, 39px);
+      font-weight: 400;
+      line-height: .82;
+      letter-spacing: -.015em;
+    }
+
+    .brand h1::first-line {
+      color: #7b6b99;
+    }
+
+    .brand p {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      max-width: 128px;
+      margin: 0;
+      color: #8a8799;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .top-actions {
+      grid-column: 1 / -1;
+      margin: 0;
+      gap: 8px;
+    }
+
+    .unit-select,
+    .reset-button {
+      min-height: 42px;
+      border-radius: 14px;
+      font-size: 11px;
+      transition: transform .22s ease, box-shadow .22s ease;
+    }
+
+    .unit-select {
+      border: 1px solid rgba(89, 78, 108, 0.11);
+      background: rgba(255, 255, 255, 0.68);
+      color: var(--ink);
+    }
+
+    .reset-button {
+      border: 1px solid rgba(89, 78, 108, 0.1);
+      background: linear-gradient(135deg, var(--lavender), var(--blush));
+      color: #5d506f;
+      font-weight: 800;
+      box-shadow: 0 9px 24px rgba(151, 126, 180, 0.16);
+    }
+
+    #warehouse-card,
+    #box-card,
+    #quantity-card {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid rgba(89, 78, 108, 0.08);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow:
+        0 12px 30px rgba(90, 71, 105, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+    }
+
+    #warehouse-card {
+      grid-column: 1;
+    }
+
+    #box-card {
+      grid-column: 2;
+    }
+
+    #quantity-card {
+      grid-column: 1 / -1;
+    }
+
+    .card h2 {
+      margin: 0 0 9px;
+      color: #75698c;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    .control {
+      margin-top: 8px;
+    }
+
+    .control-label {
+      margin-bottom: 3px;
+      color: #8c8998;
+      font-size: 9px;
+    }
+
+    .control-label strong {
+      color: #555367;
+      font-size: 10px;
+    }
+
+    .control-line {
+      grid-template-columns: 27px 1fr 27px 57px;
+      gap: 5px;
+    }
+
+    .step-button {
+      height: 29px;
+      border: 1px solid rgba(89, 78, 108, 0.11);
+      border-radius: 9px;
+      background: #f9f5f1;
+      color: #75698c;
+      font-size: 16px;
+    }
+
+    input[type="range"] {
+      accent-color: #8f78b7;
+    }
+
+    input[type="number"] {
+      width: 57px;
+      height: 29px;
+      border: 1px solid rgba(89, 78, 108, 0.12);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.78);
+      color: #555367;
+      font-size: 10px;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: #9f8bc0;
+      box-shadow: 0 0 0 3px rgba(159, 139, 192, 0.13);
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+    }
+
+    .error {
+      min-height: 9px;
+      margin-top: 2px;
+      color: var(--danger);
+      font-size: 8px;
+    }
+
+    .viewer {
+      border: 1px solid rgba(89, 78, 108, 0.09);
+      border-radius: 32px;
+      background:
+        radial-gradient(circle at 48% 42%, rgba(255, 255, 255, 0.96), transparent 46%),
+        linear-gradient(145deg, #d8cef5, #f5d9dc 52%, #c9e2f4);
+      box-shadow: var(--shadow);
+    }
+
+    .viewer::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      width: 330px;
+      height: 330px;
+      top: -190px;
+      right: -95px;
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 35px rgba(255, 255, 255, 0.12),
+        0 0 0 70px rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+    }
+
+    .viewer::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      width: 180px;
+      height: 180px;
+      bottom: -115px;
+      left: -70px;
+      border-radius: 50%;
+      background: rgba(190, 230, 213, 0.42);
+      pointer-events: none;
+    }
+
+    .viewer-toolbar {
+      z-index: 5;
+      top: 15px;
+      right: 15px;
+      border: 1px solid rgba(89, 78, 108, 0.1);
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 30px rgba(90, 71, 105, 0.11);
+    }
+
+    .view-button {
+      color: #77788b;
+      font-size: 10px;
+    }
+
+    .view-button.active {
+      border-color: rgba(89, 78, 108, 0.08);
+      background: linear-gradient(135deg, #fff, #f3edf8);
+      color: #66577a;
+      box-shadow: 0 5px 16px rgba(90, 71, 105, 0.1);
+    }
+
+    .viewer-caption {
+      display: none;
+    }
+
+    #results-card {
+      position: absolute;
+      z-index: 4;
+      top: 70px;
+      right: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    #results-card h2 {
+      display: none;
+    }
+
+    #results-card .results-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    #results-card .metric {
+      min-height: 57px;
+      padding: 9px 10px;
+      border: 1px solid rgba(89, 78, 108, 0.09);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 13px 34px rgba(90, 71, 105, 0.1);
+    }
+
+    #results-card .metric .label {
+      margin-bottom: 3px;
+      color: #918c9d;
+      font-size: 6px;
+      letter-spacing: .07em;
+    }
+
+    #results-card .metric .value {
+      color: #555367;
+      font-family: "DM Serif Display", serif;
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    #results-card .metric:nth-child(4) .value,
+    #results-card .metric:nth-child(5) .value {
+      color: #7a679e;
+    }
+
+    #capacity-warning {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      z-index: 6;
+      width: min(390px, 100%);
+      margin: 0;
+      padding: 11px 13px;
+      border: 1px solid rgba(200, 93, 103, 0.42);
+      border-left: 4px solid var(--danger);
+      border-radius: 12px;
+      background: rgba(255, 239, 239, 0.98);
+      color: #843d4c;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.45;
+      box-shadow:
+        0 0 0 4px rgba(200, 93, 103, 0.08),
+        0 14px 34px rgba(90, 71, 105, 0.16);
+      backdrop-filter: blur(18px);
+    }
+
+    #orientations-card {
+      position: absolute;
+      z-index: 4;
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+      margin: 0;
+      padding: 9px 12px 7px;
+      border: 1px solid rgba(89, 78, 108, 0.09);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.69);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 15px 38px rgba(90, 71, 105, 0.11);
+    }
+
+    .dimension-labels {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .dimension-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 4px 7px;
+      border: 1px solid rgba(89, 78, 108, 0.1);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: #65577d;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      opacity: 0;
+      box-shadow: 0 7px 18px rgba(90, 71, 105, 0.09);
+      backdrop-filter: blur(10px);
+      transition: opacity .18s ease;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    .dimension-label.visible {
+      opacity: 1;
+    }
+
+    .occupancy-badge {
+      position: absolute;
+      z-index: 4;
+      left: 14px;
+      bottom: 112px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 11px 8px 8px;
+      border: 1px solid rgba(89, 78, 108, 0.09);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 30px rgba(90, 71, 105, 0.1);
+      backdrop-filter: blur(16px);
+    }
+
+    .occupancy-ring {
+      --occupancy: 0%;
+      position: relative;
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(#9f8bc0 var(--occupancy), rgba(89, 78, 108, 0.09) 0);
+    }
+
+    .occupancy-ring::before {
+      content: "";
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fffaf4;
+    }
+
+    .occupancy-ring span {
+      position: relative;
+      z-index: 1;
+      color: #65577d;
+      font-family: "DM Serif Display", serif;
+      font-size: 11px;
+    }
+
+    .occupancy-copy {
+      display: grid;
+      gap: 1px;
+      color: #918c9d;
+      font-size: 7px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .occupancy-copy strong {
+      color: #555367;
+      font-size: 9px;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .viewer-alert {
+      position: absolute;
+      z-index: 4;
+      right: 14px;
+      bottom: 126px;
+      display: none;
+      max-width: min(360px, calc(100% - 28px));
+      padding: 11px 13px;
+      border: 1px solid rgba(200, 93, 103, 0.42);
+      border-left: 4px solid var(--danger);
+      border-radius: 12px;
+      background: rgba(255, 239, 239, 0.98);
+      color: #843d4c;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .03em;
+      box-shadow:
+        0 0 0 4px rgba(200, 93, 103, 0.08),
+        0 14px 34px rgba(90, 71, 105, 0.16);
+      backdrop-filter: blur(16px);
+    }
+
+    .viewer-alert.visible {
+      display: block;
+    }
+
+    #orientations-card h2 {
+      display: none;
+    }
+
+    #orientations-card .orientation-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .orientation-card {
+      position: relative;
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid rgba(89, 78, 108, 0.08);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.64);
+      color: #555367;
+      transition: transform .22s ease, box-shadow .22s ease;
+    }
+
+    .orientation-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(90, 71, 105, 0.09);
+    }
+
+    .orientation-card.best {
+      border-color: rgba(159, 139, 192, 0.26);
+      background: linear-gradient(135deg, rgba(216, 206, 245, 0.48), rgba(190, 230, 213, 0.38));
+      box-shadow: inset 2px 0 0 #9f8bc0;
+    }
+
+    .orientation-card.best::after {
+      content: "MEJOR";
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      color: #796695;
+      font-size: 5px;
+      font-weight: 800;
+      letter-spacing: .11em;
+    }
+
+    .orientation-name {
+      display: block;
+      margin-bottom: 3px;
+      color: #9792a3;
+      font-size: 6px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .orientation-values {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 5px;
+      font-size: 7px;
+    }
+
+    .orientation-values strong {
+      color: #65577d;
+      font-family: "DM Serif Display", serif;
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: minmax(450px, 510px) minmax(0, 1fr);
+      }
+
+      #results-card .metric .label {
+        font-size: 5px;
+      }
+
+      #results-card .metric .value {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: hidden;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(310px, 43vh) minmax(0, 57vh);
+        height: 100svh;
+        min-height: 0;
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .sidebar {
+        padding: 12px;
+        border-radius: 22px;
+      }
+
+      .brand {
+        grid-template-columns: 43px 1fr;
+        padding-bottom: 9px;
+      }
+
+      .brand::before {
+        width: 34px;
+        height: 34px;
+        border-width: 5px;
+        border-radius: 12px 12px 12px 5px;
+      }
+
+      .brand h1 {
+        font-size: clamp(24px, 6vw, 30px);
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      #warehouse-card,
+      #box-card,
+      #quantity-card {
+        padding: 9px;
+      }
+
+      .card h2 {
+        margin-bottom: 5px;
+      }
+
+      .control {
+        margin-top: 4px;
+      }
+
+      .error {
+        min-height: 8px;
+      }
+
+      .viewer {
+        min-height: 0;
+        border-radius: 22px;
+      }
+
+      .viewer-toolbar {
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        justify-content: center;
+      }
+
+      .view-button {
+        flex: 1;
+      }
+
+      #results-card {
+        top: 58px;
+        right: 8px;
+        left: 8px;
+      }
+
+      #results-card .results-grid {
+        gap: 4px;
+      }
+
+      #results-card .metric {
+        min-height: 48px;
+        padding: 6px;
+      }
+
+      #orientations-card {
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        padding: 6px 8px 4px;
+      }
+
+      .occupancy-badge {
+        left: 8px;
+        bottom: 98px;
+      }
+
+      .viewer-alert {
+        right: 8px;
+        bottom: 108px;
+        max-width: calc(100% - 16px);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .sidebar {
+        gap: 7px;
+      }
+
+      .control-line {
+        grid-template-columns: 23px 1fr 23px 50px;
+        gap: 3px;
+      }
+
+      .step-button,
+      input[type="number"] {
+        height: 25px;
+      }
+
+      input[type="number"] {
+        width: 50px;
+        font-size: 9px;
+      }
+
+      #results-card .metric .label {
+        display: none;
+      }
+
+      #results-card .metric {
+        min-height: 36px;
+      }
+
+      #results-card .metric .value {
+        font-size: 10px;
+      }
+
+      #orientations-card .orientation-grid {
+        gap: 4px;
+      }
+
+      .orientation-card {
+        padding: 5px 6px;
+      }
+
+      .orientation-values {
+        font-size: 6px;
+      }
+
+      .orientation-values strong {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <header class="brand">
+        <h1>BODEGA<br>INTELIGENTE 3D</h1>
+        <p>Capacidad y distribución espacial</p>
+      </header>
+
+      <div class="top-actions">
+        <select id="unit-select" class="unit-select" aria-label="Unidad de medida">
+          <option value="m">Metros (m)</option>
+          <option value="cm">Centímetros (cm)</option>
+        </select>
+        <button id="reset-button" class="reset-button" type="button">Restablecer</button>
+      </div>
+
+      <section class="card" id="warehouse-card">
+        <h2>Bodega</h2>
+        <div id="warehouse-controls"></div>
+      </section>
+
+      <section class="card" id="box-card">
+        <h2>Caja</h2>
+        <div id="box-controls"></div>
+      </section>
+
+      <section class="card" id="quantity-card">
+        <h2>Cantidad</h2>
+        <div id="quantity-controls"></div>
+      </section>
+
+      <section class="card" id="results-card">
+        <h2>Resultados principales</h2>
+        <div class="results-grid">
+          <div class="metric"><span class="label">Área del piso · S</span><span class="value" id="result-S">—</span></div>
+          <div class="metric"><span class="label">Volumen bodega · Vb</span><span class="value" id="result-Vb">—</span></div>
+          <div class="metric"><span class="label">Volumen caja · Vc</span><span class="value" id="result-Vc">—</span></div>
+          <div class="metric"><span class="label">Capacidad máxima · Cmax</span><span class="value" id="result-Cmax">—</span></div>
+          <div class="metric"><span class="label">Cajas acomodadas</span><span class="value" id="result-acomodadas">—</span></div>
+          <div class="metric"><span class="label">Cajas que no caben</span><span class="value" id="result-no-caben">—</span></div>
+          <div class="metric"><span class="label">Volumen ocupado · Vo</span><span class="value" id="result-Vo">—</span></div>
+          <div class="metric"><span class="label">Porcentaje ocupado · %O</span><span class="value" id="result-percent">—</span></div>
+          <div class="metric"><span class="label">Volumen disponible · Vd</span><span class="value" id="result-Vd">—</span></div>
+          <div class="metric"><span class="label">Límite teórico</span><span class="value" id="result-limit">—</span></div>
+        </div>
+        <div id="capacity-warning" class="warning" role="status"></div>
+      </section>
+
+      <section class="card" id="orientations-card">
+        <h2>Orientaciones de caja</h2>
+        <div class="orientation-grid" id="orientation-grid" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <section class="viewer" aria-label="Visor tridimensional">
+      <div id="canvas-container"></div>
+      <div class="dimension-labels" aria-hidden="true">
+        <span class="dimension-label" id="dimension-label-L">L</span>
+        <span class="dimension-label" id="dimension-label-A">A</span>
+        <span class="dimension-label" id="dimension-label-H">H</span>
+      </div>
+      <div class="occupancy-badge" aria-label="Porcentaje de ocupación">
+        <div class="occupancy-ring" id="occupancy-ring">
+          <span id="occupancy-value">—</span>
+        </div>
+        <span class="occupancy-copy">
+          Ocupación
+          <strong id="occupancy-detail">Sin calcular</strong>
+        </span>
+      </div>
+      <div class="viewer-alert" id="viewer-alert" role="status">
+        Configuración extrema activa. El visor ajustó el encuadre automáticamente.
+      </div>
+      <div class="viewer-toolbar">
+        <button class="view-button active" type="button" data-view="perspective">Perspectiva</button>
+        <button class="view-button" type="button" data-view="top">Planta</button>
+        <button class="view-button" type="button" data-view="side">Lateral</button>
+        <button class="view-button" type="button" data-view="auto">Rotar</button>
+      </div>
+      <div class="viewer-caption">Arrastra para rotar · rueda para zoom · clic derecho para desplazar</div>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+    const EPSILON = 1e-9;
+    const LIMITES_MAGNITUDES = {
+      warehouse: { minM: 0.01, maxM: 100 },
+      box: { minM: 0.01, maxM: 50 },
+      quantity: { min: 0, max: 10000 }
+    };
+    const EXAMPLE = {
+      unit: "m",
+      L: 10,
+      A: 6,
+      H: 3,
+      l: 0.5,
+      a: 0.4,
+      h: 0.3,
+      N: 1500
+    };
+
+    const dimensionDefinitions = [
+      { key: "L", label: "Largo bodega", symbol: "L", group: "warehouse-controls" },
+      { key: "A", label: "Ancho bodega", symbol: "A", group: "warehouse-controls" },
+      { key: "H", label: "Alto bodega", symbol: "H", group: "warehouse-controls" },
+      { key: "l", label: "Largo caja", symbol: "l", group: "box-controls" },
+      { key: "a", label: "Ancho caja", symbol: "a", group: "box-controls" },
+      { key: "h", label: "Alto caja", symbol: "h", group: "box-controls" }
+    ];
+
+    const state = { ...EXAMPLE };
+
+    // Obtiene los límites válidos en la unidad activa.
+    function obtenerLimites(key, unit) {
+      if (key === "N") return LIMITES_MAGNITUDES.quantity;
+
+      const tipo = ["L", "A", "H"].includes(key) ? "warehouse" : "box";
+      const factor = unit === "cm" ? 100 : 1;
+      const limits = LIMITES_MAGNITUDES[tipo];
+      return {
+        min: limits.minM * factor,
+        max: limits.maxM * factor
+      };
+    }
+
+    // Calcula el piso de una operación de floor con una tolerancia mínima.
+    function floorConEpsilon(valor) {
+      return Math.floor(valor + EPSILON);
+    }
+
+    // Genera las seis orientaciones posibles sin alterar las dimensiones originales.
+    function calcularOrientaciones(L, A, H, l, a, h) {
+      const permutaciones = [
+        { nombre: "l × a × h", l, a, h },
+        { nombre: "l × h × a", l, a: h, h: a },
+        { nombre: "a × l × h", l: a, a: l, h },
+        { nombre: "a × h × l", l: a, a: h, h: l },
+        { nombre: "h × l × a", l: h, a: l, h: a },
+        { nombre: "h × a × l", l: h, a, h: l }
+      ];
+
+      return permutaciones.map((orientacion, index) => {
+        const NL = floorConEpsilon(L / orientacion.l);
+        const NA = floorConEpsilon(A / orientacion.a);
+        const NH = floorConEpsilon(H / orientacion.h);
+        return {
+          ...orientacion,
+          index,
+          NL,
+          NA,
+          NH,
+          C: NL * NA * NH
+        };
+      });
+    }
+
+    // Ejecuta todos los cálculos puros y devuelve una estructura lista para visualizar.
+    function calcularTodo(L, A, H, l, a, h, N) {
+      const S = L * A;
+      const Vb = S * H;
+      const Vc = l * a * h;
+      const orientaciones = calcularOrientaciones(L, A, H, l, a, h);
+      const mejor = orientaciones.reduce((actual, candidata) =>
+        candidata.C > actual.C ? candidata : actual
+      );
+      const Cmax = mejor.C;
+      const cajasAcomodadas = Math.min(N, Cmax);
+      const cajasNoCaben = Math.max(0, N - Cmax);
+      const Vo = Vc * cajasAcomodadas;
+      const Vd = Math.max(0, Vb - Vo);
+      const porcentajeOcupacion = Vb > 0 ? (Vo / Vb) * 100 : 0;
+      const limiteTeorico = floorConEpsilon(Vb / Vc);
+
+      return {
+        S,
+        Vb,
+        Vc,
+        orientaciones,
+        mejor,
+        Cmax,
+        cajasAcomodadas,
+        cajasNoCaben,
+        Vo,
+        Vd,
+        porcentajeOcupacion,
+        limiteTeorico
+      };
+    }
+
+    // Construye cada control con campo numérico, deslizador y botones ±.
+    function crearControl(definicion, esCantidad = false) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "control";
+      wrapper.innerHTML = `
+        <div class="control-label">
+          <strong>${definicion.label}</strong>
+          <span>${definicion.symbol}${esCantidad ? "" : " · <span class='unit-label'>m</span>"}</span>
+        </div>
+        <div class="control-line">
+          <button class="step-button" type="button" data-action="minus" aria-label="Reducir ${definicion.label}">−</button>
+          <input type="range" data-role="slider" aria-label="Deslizador ${definicion.label}">
+          <button class="step-button" type="button" data-action="plus" aria-label="Aumentar ${definicion.label}">+</button>
+          <input type="number" data-role="number" aria-label="${definicion.label}" aria-describedby="error-${definicion.key}">
+        </div>
+        <div class="error" id="error-${definicion.key}" role="alert"></div>
+      `;
+
+      const numberInput = wrapper.querySelector('[data-role="number"]');
+      const slider = wrapper.querySelector('[data-role="slider"]');
+      const minus = wrapper.querySelector('[data-action="minus"]');
+      const plus = wrapper.querySelector('[data-action="plus"]');
+
+      numberInput.addEventListener("input", () => {
+        sincronizarSliderDesdeNumero(definicion.key);
+        recalcularYRedibujar();
+      });
+
+      slider.addEventListener("input", () => {
+        numberInput.value = slider.value;
+        recalcularYRedibujar();
+      });
+
+      minus.addEventListener("click", () => ajustarControl(definicion.key, -1));
+      plus.addEventListener("click", () => ajustarControl(definicion.key, 1));
+
+      document.getElementById(definicion.group).appendChild(wrapper);
+      return wrapper;
+    }
+
+    // Inicializa todos los controles y conserva una referencia por clave.
+    function inicializarControles() {
+      const references = {};
+      dimensionDefinitions.forEach((definition) => {
+        const wrapper = crearControl(definition);
+        references[definition.key] = {
+          wrapper,
+          numberInput: wrapper.querySelector('[data-role="number"]'),
+          slider: wrapper.querySelector('[data-role="slider"]')
+        };
+      });
+
+      const quantityDefinition = { key: "N", label: "Cantidad de cajas", symbol: "N", group: "quantity-controls" };
+      const quantityWrapper = crearControl(quantityDefinition, true);
+      references.N = {
+        wrapper: quantityWrapper,
+        numberInput: quantityWrapper.querySelector('[data-role="number"]'),
+        slider: quantityWrapper.querySelector('[data-role="slider"]')
+      };
+
+      return references;
+    }
+
+    const controlReferences = inicializarControles();
+
+    // Mueve los paneles de resultados al visor para mantener el dashboard sin scroll.
+    const resultsCard = document.getElementById("results-card");
+    const orientationsCard = document.getElementById("orientations-card");
+    document.querySelector(".viewer").append(resultsCard, orientationsCard);
+
+    // Devuelve el paso activo según la unidad seleccionada.
+    function obtenerPaso(key) {
+      if (key === "N") return 1;
+      return state.unit === "m" ? 0.01 : 1;
+    }
+
+    // Actualiza los límites del deslizador sin impedir valores escritos mayores.
+    function actualizarLimitesSlider(key) {
+      const ref = controlReferences[key];
+      const value = Number(ref.numberInput.value);
+      const limits = obtenerLimites(key, state.unit);
+      if (key === "N") {
+        ref.slider.min = String(limits.min);
+        ref.slider.max = String(limits.max);
+        ref.slider.step = "1";
+      } else {
+        ref.slider.min = String(limits.min);
+        ref.slider.max = String(limits.max);
+        ref.slider.step = state.unit === "m" ? "0.01" : "1";
+      }
+      ref.numberInput.min = String(limits.min);
+      ref.numberInput.max = String(limits.max);
+      ref.numberInput.step = key === "N" ? "1" : "any";
+      if (Number.isFinite(value)) {
+        ref.slider.value = String(Math.min(limits.max, Math.max(limits.min, value)));
+      }
+    }
+
+    // Asigna un valor a campo y deslizador con límites coherentes.
+    function asignarValorControl(key, value) {
+      const ref = controlReferences[key];
+      ref.numberInput.value = String(value);
+      actualizarLimitesSlider(key);
+      ref.slider.value = String(value);
+    }
+
+    // Convierte el valor escrito al deslizador y mantiene ambos sincronizados.
+    function sincronizarSliderDesdeNumero(key) {
+      const ref = controlReferences[key];
+      const value = Number(ref.numberInput.value);
+      if (!Number.isFinite(value)) return;
+      actualizarLimitesSlider(key);
+      ref.slider.value = String(value);
+    }
+
+    // Ajusta un valor con el botón ± y aplica el límite mínimo correspondiente.
+    function ajustarControl(key, direction) {
+      const ref = controlReferences[key];
+      const current = Number(ref.numberInput.value);
+      const step = obtenerPaso(key);
+      const base = Number.isFinite(current) ? current : (key === "N" ? 0 : obtenerMinimo(key));
+      const next = key === "N"
+        ? Math.max(0, Math.round(base + direction * step))
+        : Math.max(obtenerMinimo(key), base + direction * step);
+      const boundedNext = Math.min(obtenerMaximo(key), next);
+      asignarValorControl(key, Number(boundedNext.toFixed(key === "N" ? 0 : 4)));
+      recalcularYRedibujar();
+    }
+
+    // Devuelve el mínimo válido para una dimensión según la unidad.
+    function obtenerMinimo(key) {
+      return obtenerLimites(key, state.unit).min;
+    }
+
+    // Devuelve el máximo válido según la magnitud y unidad activa.
+    function obtenerMaximo(key) {
+      return obtenerLimites(key, state.unit).max;
+    }
+
+    // Lee los valores actuales y convierte las dimensiones a metros.
+    function leerEstadoValidado() {
+      const errors = {};
+      const values = {};
+
+      dimensionDefinitions.forEach(({ key }) => {
+        const raw = Number(controlReferences[key].numberInput.value);
+        const limits = obtenerLimites(key, state.unit);
+        if (!Number.isFinite(raw) || raw < limits.min || raw > limits.max) {
+          errors[key] = `Debe estar entre ${formatearNumero(limits.min)} y ${formatearNumero(limits.max)} ${state.unit}.`;
+        } else {
+          values[key] = state.unit === "m" ? raw : raw / 100;
+        }
+      });
+
+      const rawNText = controlReferences.N.numberInput.value.trim();
+      const rawN = Number(rawNText);
+      const quantityLimits = obtenerLimites("N", state.unit);
+      if (
+        rawNText === "" ||
+        !Number.isFinite(rawN) ||
+        !Number.isInteger(rawN) ||
+        rawN < quantityLimits.min ||
+        rawN > quantityLimits.max
+      ) {
+        errors.N = `N debe ser un entero entre ${quantityLimits.min} y ${quantityLimits.max}.`;
+      } else {
+        values.N = rawN;
+      }
+
+      return { values, errors };
+    }
+
+    // Muestra mensajes de error debajo de cada campo sin usar alert().
+    function mostrarErrores(errors) {
+      [...dimensionDefinitions.map(({ key }) => key), "N"].forEach((key) => {
+        const ref = controlReferences[key];
+        const errorElement = document.getElementById(`error-${key}`);
+        const message = errors[key] || "";
+        errorElement.textContent = message;
+        ref.numberInput.classList.toggle("invalid", Boolean(message));
+        ref.numberInput.setAttribute("aria-invalid", message ? "true" : "false");
+      });
+    }
+
+    // Formatea números con precisión útil y sin ceros innecesarios.
+    function formatearNumero(value, decimals = 2) {
+      if (!Number.isFinite(value)) return "—";
+      return new Intl.NumberFormat("es-ES", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals
+      }).format(value);
+    }
+
+    // Actualiza tarjetas y cuadrícula con los resultados calculados.
+    function actualizarResultados(resultados) {
+      document.getElementById("result-S").textContent = `${formatearNumero(resultados.S)} m²`;
+      document.getElementById("result-Vb").textContent = `${formatearNumero(resultados.Vb)} m³`;
+      document.getElementById("result-Vc").textContent = `${formatearNumero(resultados.Vc)} m³`;
+      document.getElementById("result-Cmax").textContent = formatearNumero(resultados.Cmax, 0);
+      document.getElementById("result-acomodadas").textContent = formatearNumero(resultados.cajasAcomodadas, 0);
+      document.getElementById("result-no-caben").textContent = formatearNumero(resultados.cajasNoCaben, 0);
+      document.getElementById("result-Vo").textContent = `${formatearNumero(resultados.Vo)} m³`;
+      document.getElementById("result-percent").textContent = `${formatearNumero(resultados.porcentajeOcupacion)} %`;
+      document.getElementById("result-Vd").textContent = `${formatearNumero(resultados.Vd)} m³`;
+      document.getElementById("result-limit").textContent = formatearNumero(resultados.limiteTeorico, 0);
+
+      const occupancyValue = formatearNumero(resultados.porcentajeOcupacion);
+      document.getElementById("occupancy-value").textContent = `${occupancyValue}%`;
+      document.getElementById("occupancy-detail").textContent =
+        `${formatearNumero(resultados.cajasAcomodadas, 0)} cajas`;
+      document.getElementById("occupancy-ring").style.setProperty(
+        "--occupancy",
+        `${Math.min(100, Math.max(0, resultados.porcentajeOcupacion))}%`
+      );
+
+      const warning = document.getElementById("capacity-warning");
+      warning.classList.toggle("visible", resultados.cajasNoCaben > 0);
+      warning.textContent = resultados.cajasNoCaben > 0
+        ? `${formatearNumero(resultados.cajasNoCaben, 0)} cajas no caben en la bodega. Solo se almacenarán ${formatearNumero(resultados.cajasAcomodadas, 0)}.`
+        : "";
+
+      const orientationGrid = document.getElementById("orientation-grid");
+      orientationGrid.innerHTML = "";
+      resultados.orientaciones.forEach((orientation) => {
+        const card = document.createElement("article");
+        card.className = "orientation-card";
+        card.classList.toggle("best", orientation.index === resultados.mejor.index);
+        const dimensionFactor = state.unit === "m" ? 1 : 100;
+        const suffix = state.unit;
+        card.innerHTML = `
+          <span class="orientation-name">${orientation.nombre} · ${formatearNumero(orientation.l * dimensionFactor)}×${formatearNumero(orientation.a * dimensionFactor)}×${formatearNumero(orientation.h * dimensionFactor)} ${suffix}</span>
+          <span class="orientation-values">
+            <span>${orientation.NL} × ${orientation.NA} × ${orientation.NH}</span>
+            <strong>${orientation.C}</strong>
+          </span>
+        `;
+        orientationGrid.appendChild(card);
+      });
+    }
+
+    // Limpia los resultados cuando la entrada no cumple la validación.
+    function limpiarResultados() {
+      ["S","Vb","Vc","Cmax","acomodadas","no-caben","Vo","percent","Vd","limit"].forEach((key) => {
+        document.getElementById(`result-${key}`).textContent = "—";
+      });
+      document.getElementById("orientation-grid").innerHTML = "";
+      document.getElementById("occupancy-value").textContent = "—";
+      document.getElementById("occupancy-detail").textContent = "Sin calcular";
+      document.getElementById("occupancy-ring").style.setProperty("--occupancy", "0%");
+      const warning = document.getElementById("capacity-warning");
+      warning.classList.remove("visible");
+      warning.textContent = "";
+    }
+
+    // Recalcula, valida y actualiza la escena en cada cambio.
+    function recalcularYRedibujar() {
+      const { values, errors } = leerEstadoValidado();
+      mostrarErrores(errors);
+      if (Object.keys(errors).length > 0) {
+        limpiarResultados();
+        limpiarEscena();
+        actualizarAvisoConfiguracionExtrema(null);
+        return;
+      }
+
+      state.L = values.L;
+      state.A = values.A;
+      state.H = values.H;
+      state.l = values.l;
+      state.a = values.a;
+      state.h = values.h;
+      state.N = values.N;
+
+      const resultados = calcularTodo(values.L, values.A, values.H, values.l, values.a, values.h, values.N);
+      actualizarResultados(resultados);
+      redibujarEscena(resultados);
+      actualizarAvisoConfiguracionExtrema(values);
+    }
+
+    // Informa cuando se usan simultáneamente todos los máximos permitidos.
+    function actualizarAvisoConfiguracionExtrema(values) {
+      const alertElement = document.getElementById("viewer-alert");
+      const isExtreme = values &&
+        values.L === LIMITES_MAGNITUDES.warehouse.maxM &&
+        values.A === LIMITES_MAGNITUDES.warehouse.maxM &&
+        values.H === LIMITES_MAGNITUDES.warehouse.maxM &&
+        values.l === LIMITES_MAGNITUDES.box.maxM &&
+        values.a === LIMITES_MAGNITUDES.box.maxM &&
+        values.h === LIMITES_MAGNITUDES.box.maxM &&
+        values.N === LIMITES_MAGNITUDES.quantity.max;
+      alertElement.classList.toggle("visible", Boolean(isExtreme));
+    }
+
+    // Cambia la unidad de entrada convirtiendo los valores válidos de forma reversible.
+    function cambiarUnidad(nuevaUnidad) {
+      const unidadAnterior = state.unit;
+      if (nuevaUnidad === unidadAnterior) return;
+
+      dimensionDefinitions.forEach(({ key }) => {
+        const raw = Number(controlReferences[key].numberInput.value);
+        if (!Number.isFinite(raw) || raw <= 0) return;
+        const converted = nuevaUnidad === "m" ? raw / 100 : raw * 100;
+        controlReferences[key].numberInput.value = String(Number(converted.toFixed(6)));
+      });
+
+      state.unit = nuevaUnidad;
+      dimensionDefinitions.forEach(({ key }) => {
+        actualizarLimitesSlider(key);
+        const value = Number(controlReferences[key].numberInput.value);
+        if (Number.isFinite(value)) controlReferences[key].slider.value = String(value);
+        controlReferences[key].wrapper.querySelector(".unit-label").textContent = nuevaUnidad;
+      });
+      recalcularYRedibujar();
+    }
+
+    // Restablece los valores de ejemplo y vuelve a metros.
+    function restablecer() {
+      state.unit = "m";
+      document.getElementById("unit-select").value = "m";
+      dimensionDefinitions.forEach(({ key }) => {
+        asignarValorControl(key, EXAMPLE[key]);
+        controlReferences[key].wrapper.querySelector(".unit-label").textContent = "m";
+      });
+      asignarValorControl("N", EXAMPLE.N);
+      recalcularYRedibujar();
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#e8e1f2");
+    scene.fog = new THREE.Fog("#e8e1f2", 20, 80);
+
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const canvasContainer = document.getElementById("canvas-container");
+    canvasContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = true;
+
+    const ambientLight = new THREE.HemisphereLight("#fffaf4", "#bba6c7", 1.8);
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight("#fff4e6", 2.3);
+    directionalLight.position.set(10, 14, 8);
+    directionalLight.castShadow = true;
+    directionalLight.shadow.mapSize.set(2048, 2048);
+    directionalLight.shadow.camera.near = 0.1;
+    directionalLight.shadow.camera.far = 80;
+    directionalLight.shadow.bias = -0.00015;
+    scene.add(directionalLight);
+
+    const warehouseGroup = new THREE.Group();
+    scene.add(warehouseGroup);
+    let animatedBoxMesh = null;
+
+    const dimensionLabelElements = {
+      L: document.getElementById("dimension-label-L"),
+      A: document.getElementById("dimension-label-A"),
+      H: document.getElementById("dimension-label-H")
+    };
+
+    // Libera recursos de una escena anterior antes de dibujar otra.
+    function limpiarEscena() {
+      animatedBoxMesh = null;
+      warehouseGroup.traverse((object) => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
+      warehouseGroup.clear();
+    }
+
+    // Crea el piso y el contorno de la bodega con proporciones reales.
+    function agregarContornoBodega(L, A, H) {
+      const floorMaterial = new THREE.MeshStandardMaterial({
+        color: "#e9d9e6",
+        roughness: 0.88,
+        metalness: 0.04
+      });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(L, A), floorMaterial);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(L / 2, 0, A / 2);
+      floor.receiveShadow = true;
+      warehouseGroup.add(floor);
+
+      const bodegaGeometry = new THREE.BoxGeometry(L, H, A);
+      const bodegaEdges = new THREE.EdgesGeometry(bodegaGeometry);
+      const lineMaterial = new THREE.LineBasicMaterial({
+        color: "#8f78b7",
+        transparent: true,
+        opacity: 0.72
+      });
+      const wireframe = new THREE.LineSegments(bodegaEdges, lineMaterial);
+      wireframe.position.set(L / 2, H / 2, A / 2);
+      warehouseGroup.add(wireframe);
+    }
+
+    // Construye un InstancedMesh para todas las cajas acomodadas.
+    function agregarCajasInstanciadas(resultados, L, A, H) {
+      const count = resultados.cajasAcomodadas;
+      if (count <= 0) return;
+
+      const orientacion = resultados.mejor;
+      const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const boxMaterial = new THREE.MeshStandardMaterial({
+        color: "#ffffff",
+        roughness: 0.72,
+        metalness: 0.08,
+        emissive: "#ffffff",
+        emissiveIntensity: 0.08,
+        vertexColors: true
+      });
+      const boxes = new THREE.InstancedMesh(boxGeometry, boxMaterial, count);
+      boxes.castShadow = false;
+      boxes.receiveShadow = false;
+      boxes.scale.y = 0.035;
+      animatedBoxMesh = boxes;
+
+      const matrix = new THREE.Matrix4();
+      const position = new THREE.Vector3();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3(orientacion.l, orientacion.h, orientacion.a);
+      const palette = ["#f6c8c5", "#bee6d5", "#c9e2f4"];
+      const color = new THREE.Color();
+      let placed = 0;
+
+      for (let iy = 0; iy < orientacion.NH && placed < count; iy++) {
+        for (let iz = 0; iz < orientacion.NA && placed < count; iz++) {
+          for (let ix = 0; ix < orientacion.NL && placed < count; ix++) {
+            position.set(
+              (ix + 0.5) * orientacion.l,
+              (iy + 0.5) * orientacion.h,
+              (iz + 0.5) * orientacion.a
+            );
+            matrix.compose(position, quaternion, scale);
+            boxes.setMatrixAt(placed, matrix);
+            color.set(palette[iy % palette.length]);
+            color.offsetHSL((iy % 3) * 0.006, 0, (iy % 2 === 0 ? 0.02 : -0.01));
+            boxes.setColorAt(placed, color);
+            placed++;
+          }
+        }
+      }
+
+      boxes.instanceMatrix.needsUpdate = true;
+      if (boxes.instanceColor) boxes.instanceColor.needsUpdate = true;
+      warehouseGroup.add(boxes);
+
+      agregarAristasCajas(orientacion, count);
+    }
+
+    // Fusiona aristas de cajas en una sola geometría para conservar fluidez.
+    function agregarAristasCajas(orientacion, count) {
+      const edgeGeometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+      const geometries = [];
+      const matrix = new THREE.Matrix4();
+      const position = new THREE.Vector3();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3(orientacion.l, orientacion.h, orientacion.a);
+      let placed = 0;
+
+      for (let iy = 0; iy < orientacion.NH && placed < count; iy++) {
+        for (let iz = 0; iz < orientacion.NA && placed < count; iz++) {
+          for (let ix = 0; ix < orientacion.NL && placed < count; ix++) {
+            position.set(
+              (ix + 0.5) * orientacion.l,
+              (iy + 0.5) * orientacion.h,
+              (iz + 0.5) * orientacion.a
+            );
+            matrix.compose(position, quaternion, scale);
+            const transformed = edgeGeometry.clone();
+            transformed.applyMatrix4(matrix);
+            geometries.push(transformed);
+            placed++;
+          }
+        }
+      }
+
+      const merged = mergeGeometries(geometries, false);
+      edgeGeometry.dispose();
+      if (!merged) return;
+
+      const lineMaterial = new THREE.LineBasicMaterial({
+        color: "#8f78b7",
+        transparent: true,
+        opacity: 0.42
+      });
+      warehouseGroup.add(new THREE.LineSegments(merged, lineMaterial));
+    }
+
+    // Ajusta la cámara al volumen de la bodega y cambia el punto de mira.
+    function ajustarCamara(L, A, H) {
+      const maxDimension = Math.max(L, A, H, 0.1);
+      const target = new THREE.Vector3(L / 2, H / 2, A / 2);
+      const distance = Math.max(
+        maxDimension * 2.6,
+        maxDimension / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 2.2
+      );
+      camera.near = Math.max(0.01, maxDimension / 10000);
+      camera.far = Math.max(1000, distance * 20);
+      scene.fog.near = distance * 1.8;
+      scene.fog.far = distance * 8;
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        target.x + distance * 0.72,
+        target.y + distance * 0.48,
+        target.z + distance * 0.72
+      );
+      controls.target.copy(target);
+      controls.minDistance = Math.max(0.01, maxDimension * 0.08);
+      controls.maxDistance = Math.max(distance * 4, maxDimension * 12);
+      camera.up.set(0, 1, 0);
+      controls.update();
+    }
+
+    // Redibuja el contorno y las cajas con la orientación de mayor capacidad.
+    function redibujarEscena(resultados) {
+      limpiarEscena();
+      agregarContornoBodega(state.L, state.A, state.H);
+      agregarCajasInstanciadas(resultados, state.L, state.A, state.H);
+      ajustarCamara(state.L, state.A, state.H);
+    }
+
+    // Cambia entre perspectiva, planta y lateral.
+    function establecerVista(viewName) {
+      const L = state.L;
+      const A = state.A;
+      const H = state.H;
+      const maxDimension = Math.max(L, A, H, 0.1);
+      const target = new THREE.Vector3(L / 2, H / 2, A / 2);
+      const distance = Math.max(
+        maxDimension * 2.6,
+        maxDimension / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 2.2
+      );
+      controls.target.copy(target);
+
+      controls.autoRotate = viewName === "auto";
+      controls.autoRotateSpeed = 0.7;
+
+      if (viewName === "top") {
+        camera.up.set(0, 0, -1);
+        camera.position.set(target.x, target.y + distance, target.z + 0.001);
+      } else if (viewName === "side") {
+        camera.up.set(0, 1, 0);
+        camera.position.set(target.x + distance, target.y + distance * 0.22, target.z);
+      } else {
+        camera.up.set(0, 1, 0);
+        camera.position.set(
+          target.x + distance * 0.72,
+          target.y + distance * 0.48,
+          target.z + distance * 0.72
+        );
+      }
+
+      controls.update();
+      document.querySelectorAll(".view-button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.view === viewName);
+      });
+    }
+
+    // Ajusta el renderizador al tamaño disponible del contenedor.
+    function redimensionarRenderer() {
+      const width = canvasContainer.clientWidth;
+      const height = canvasContainer.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+
+    // Proyecta las dimensiones de la bodega sobre el visor 3D.
+    function actualizarEtiquetasDimensiones(L, A, H) {
+      const width = canvasContainer.clientWidth;
+      const height = canvasContainer.clientHeight;
+      if (width <= 0 || height <= 0) return;
+
+      const points = {
+        L: new THREE.Vector3(L / 2, 0, A + 0.08),
+        A: new THREE.Vector3(L + 0.08, 0, A / 2),
+        H: new THREE.Vector3(L + 0.08, H / 2, A + 0.08)
+      };
+
+      Object.entries(points).forEach(([key, point]) => {
+        const projected = point.clone().project(camera);
+        const element = dimensionLabelElements[key];
+        const visible = projected.z > -1 && projected.z < 1;
+        element.classList.toggle("visible", visible);
+        if (!visible) return;
+
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+        element.style.left = `${x}px`;
+        element.style.top = `${y}px`;
+        element.style.transform = "translate(-50%, -50%)";
+        element.textContent = `${key} ${formatearNumero(key === "L" ? L : key === "A" ? A : H)} ${state.unit}`;
+      });
+    }
+
+    document.getElementById("unit-select").addEventListener("change", (event) => {
+      cambiarUnidad(event.target.value);
+    });
+
+    document.getElementById("reset-button").addEventListener("click", restablecer);
+
+    document.querySelectorAll(".view-button").forEach((button) => {
+      button.addEventListener("click", () => establecerVista(button.dataset.view));
+    });
+
+    const resizeObserver = new ResizeObserver(redimensionarRenderer);
+    resizeObserver.observe(canvasContainer);
+
+    renderer.setAnimationLoop(() => {
+      if (animatedBoxMesh) {
+        const reveal = animatedBoxMesh.scale.y;
+        animatedBoxMesh.scale.y += (1 - reveal) * 0.075;
+        if (Math.abs(1 - animatedBoxMesh.scale.y) < 0.001) {
+          animatedBoxMesh.scale.y = 1;
+        }
+      }
+      controls.update();
+      actualizarEtiquetasDimensiones(state.L, state.A, state.H);
+      renderer.render(scene, camera);
+    });
+
+    redimensionarRenderer();
+    restablecer();
+  </script>
+</body>
+</html>
